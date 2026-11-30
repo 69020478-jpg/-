@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+  <title>ShiftMaster - บันทึกเวลาเวร</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect" />
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect" />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', '"Noto Sans Thai"', 'sans-serif'],
+            digital: ['"Chakra Petch"', 'monospace', 'sans-serif'],
+          },
+          colors: {
+            medical: {
+              teal: '#0d8174',
+              tealDark: '#086358',
+              pillBg: '#e6f7f4',
+              border: '#e2e8f0',
+              bgLight: '#f8fafc',
+              navyText: '#1e293b',
+              muted: '#64748b',
+              primaryBtn: '#007bb5',
+              secondaryBtn: '#008573',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Prompt', 'Noto Sans Thai', sans-serif;
+      background-color: #fcfdfd;
+      color: #1e293b;
+    }
+    .digital-clock {
+      font-family: 'Chakra Petch', sans-serif;
+      letter-spacing: 0.08em;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-teal-100 selection:text-teal-900">
+
+  <!-- BEGIN: MainHeader -->
+  <header class="bg-white border-b border-slate-200 px-4 sm:px-6 py-3.5 sticky top-0 z-30">
+    <div class="max-w-[1240px] mx-auto flex items-center justify-between gap-3">
+      <!-- Brand / Logo Section -->
+      <div class="flex items-center space-x-3 shrink-0">
+        <div class="w-10 h-10 rounded-lg bg-[#0e746a] flex items-center justify-center text-white shadow-sm">
+          <svg class="w-6 h-6 stroke-current" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" viewBox="0 0 24 24">
+            <line x1="12" x2="12" y1="5" y2="19"></line>
+            <line x1="5" x2="19" y1="12" y2="12"></line>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <span class="font-bold text-slate-900 text-base leading-tight tracking-tight">ShiftMaster</span>
+          <span class="text-[10px] font-semibold tracking-wider text-slate-400 uppercase leading-none">MEDICAL DEPARTMENT</span>
+        </div>
+      </div>
+
+      <!-- Center Segment Navigation Pills -->
+      <nav class="flex items-center space-x-2">
+        <button id="nav-shift" type="button" onclick="switchView('shift')" class="px-3.5 sm:px-5 py-1.5 rounded-full bg-[#e3f5f2] text-[#0d7568] font-medium text-xs sm:text-sm transition-all hover:bg-teal-100">
+          บันทึกเวลาเวร (วันนี้)
+        </button>
+        <button id="nav-links" type="button" onclick="switchView('links')" class="px-3.5 sm:px-5 py-1.5 rounded-full border border-slate-300 text-slate-600 font-medium text-xs sm:text-sm hover:bg-slate-50 transition-colors">
+          จัดการลิงก์ / QR
+        </button>
+      </nav>
+
+      <!-- Right User Profile Status -->
+      <div class="flex items-center space-x-3.5 shrink-0">
+        <div class="text-right hidden sm:block">
+          <div id="header-user-name" class="text-sm font-bold text-slate-800 leading-snug">โหมดผู้ดูแลระบบ</div>
+          <div id="header-user-sub" class="text-[11px] text-slate-400">ยังไม่ได้เปิดลิงก์ส่วนตัว</div>
+        </div>
+        <div class="w-10 h-10 rounded-full bg-[#0e746a] flex items-center justify-center text-white">
+          <svg class="w-6 h-6 fill-current" viewBox="0 0 24 24">
+            <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"></path>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </header>
+  <!-- END: MainHeader -->
+
+  <!-- BEGIN: MainContent -->
+  <main class="flex-1 max-w-[1240px] w-full mx-auto px-4 sm:px-6 py-7">
+
+    <!-- ==================== VIEW 1: บันทึกเวลาเวร (วันนี้) ==================== -->
+    <div id="view-shift">
+      <!-- Title and Date Badge Header -->
+      <section class="flex flex-col md:flex-row md:items-center justify-between pb-6 gap-4">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900 tracking-tight">บันทึกเวลาเวร</h1>
+          <p class="text-sm text-slate-500 mt-1 font-normal">
+            สแกน QR Code หรือเปิดลิงก์ส่วนตัว ระบบจะเข้าเวรให้อัตโนมัติ (ตอนเลิกงานกดออกเวรปุ่มเดียว)
+          </p>
+        </div>
+        <div class="inline-flex items-center space-x-2 bg-white border border-slate-200/90 shadow-xs px-4 py-1.5 rounded-full text-xs font-medium text-slate-700 self-start md:self-auto">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
+          <span id="today-date-badge">—</span>
+        </div>
+      </section>
+
+      <!-- 2-Column Responsive Layout -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+        <!-- Left Column: Clock & Actions -->
+        <section class="lg:col-span-7 flex flex-col space-y-6">
+          <!-- Big Clock Display Card -->
+          <div id="timer-card" class="bg-white rounded-2xl border border-slate-200/80 p-8 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col items-center justify-center min-h-[260px] transition-all">
+            <div id="timer-status-pill" class="inline-flex items-center space-x-1.5 bg-slate-100/90 text-slate-500 text-xs px-3.5 py-1 rounded-full mb-5 font-normal">
+              <span id="timer-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
+              <span id="timer-status-text">ยังไม่เริ่มเข้าเวร</span>
+            </div>
+
+            <div id="live-chronometer" class="digital-clock text-5xl sm:text-6xl md:text-7xl font-bold text-[#627d98] tracking-wider my-2 select-none transition-colors">
+              00:00:00
+            </div>
+
+            <div class="flex items-center space-x-1.5 text-xs text-slate-400 mt-5">
+              <svg class="w-4 h-4 stroke-current" fill="none" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span>เวลาเริ่มนับเมื่อเข้าเวร</span>
+            </div>
+          </div>
+
+          <!-- Shift Check-In Actions Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_2px_8px_rgba(0,0,0,0.02)] space-y-5">
+
+            <!-- State A: No Token Box -->
+            <div id="no-token-box" class="border border-slate-200 rounded-xl p-5 bg-[#fafcfd]">
+              <h2 id="no-token-title" class="font-bold text-slate-800 text-sm tracking-tight mb-1">
+                ยังไม่ได้เปิดผ่านลิงก์ส่วนตัว / QR Code
+              </h2>
+              <p class="text-xs text-slate-500 mb-4 leading-relaxed">
+                สแกน QR Code ประจำตัว หรือกดปุ่มด้านล่างเพื่อทดลองระบบสแกนเข้าเวรอัตโนมัติ
+              </p>
+              <div class="flex flex-wrap gap-2.5">
+                <button type="button" onclick="runQuickTestScan()" class="bg-[#0077b6] hover:bg-[#006499] text-white text-xs font-medium px-4 py-2 rounded-lg transition-colors shadow-xs">
+                  ทดลองสแกนเข้าเวรทันที (เทส)
+                </button>
+                <button type="button" onclick="switchView('links')" class="bg-[#0f766e] hover:bg-[#0b5f58] text-white text-xs font-medium px-4 py-2 rounded-lg transition-colors shadow-xs">
+                  สร้างลิงก์ / QR ประจำตัว
+                </button>
+              </div>
+            </div>
+
+            <!-- State B: Valid Token Locked Box -->
+            <div id="token-locked-box" class="hidden items-center justify-between gap-3 border border-[#cbeae4] rounded-xl p-4 bg-[#f2fbf9]">
+              <div class="flex items-center gap-3 min-w-0">
+                <div id="token-avatar" class="w-10 h-10 rounded-xl bg-[#0e746a] text-white flex items-center justify-center font-bold text-sm shrink-0">MD</div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span id="token-name" class="text-sm font-bold text-slate-900 truncate">—</span>
+                    <span id="token-rank-pill" class="px-2 py-0.5 rounded-full bg-white border border-[#cbeae4] text-[#0d7568] text-[10px] font-semibold">—</span>
+                  </div>
+                  <p class="text-[11px] font-mono text-slate-500 mt-0.5">รหัส: <span id="token-code" class="text-slate-700 font-semibold">—</span> • ลิงก์ส่วนตัวพร้อมใช้งาน</p>
+                </div>
+              </div>
+              <button id="btn-exit-token" type="button" onclick="exitTokenLink()" class="hidden px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-slate-600 hover:text-slate-900 text-xs font-medium shrink-0">
+                หน้าแอดมิน
+              </button>
+            </div>
+
+            <!-- Primary Punch Actions -->
+            <div class="grid grid-cols-2 gap-4 pt-1">
+              <button id="btn-clock-in" disabled type="button" class="w-full flex items-center justify-center space-x-2 py-3 rounded-xl bg-[#0e746a] hover:bg-[#0b5f58] disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-semibold text-sm transition-colors">
+                <svg class="w-4 h-4 stroke-current" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"></path>
+                  <polyline points="10 17 15 12 10 7"></polyline>
+                  <line x1="15" x2="3" y1="12" y2="12"></line>
+                </svg>
+                <span>เข้าเวร</span>
+              </button>
+
+              <button id="btn-clock-out" disabled type="button" class="w-full flex items-center justify-center space-x-2 py-3 rounded-xl bg-rose-600 hover:bg-rose-700 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed text-white font-semibold text-sm transition-colors">
+                <svg class="w-4 h-4 stroke-current" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                  <polyline points="16 17 21 12 16 7"></polyline>
+                  <line x1="21" x2="9" y1="12" y2="12"></line>
+                </svg>
+                <span>ออกเวร</span>
+              </button>
+            </div>
+
+            <p id="action-msg" class="hidden text-xs font-medium text-center py-2 px-3 rounded-lg"></p>
+          </div>
+        </section>
+
+        <!-- Right Column: Latest Record & Daily Log -->
+        <section class="lg:col-span-5 flex flex-col space-y-6">
+          <!-- Latest Record Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_2px_8px_rgba(0,0,0,0.02)]">
+            <h2 class="text-sm font-bold text-slate-900 tracking-tight">ผลการบันทึกล่าสุด</h2>
+            <div class="my-3">
+              <span id="res-big" class="digital-clock text-3xl font-bold text-slate-800 tracking-widest leading-none">—</span>
+            </div>
+            <div class="border-t border-slate-100 divide-y divide-slate-100 text-xs mt-3">
+              <div class="flex justify-between items-center py-2.5">
+                <span class="text-slate-500 font-normal">สถานะ</span>
+                <span id="res-status" class="text-slate-700 font-medium">—</span>
+              </div>
+              <div class="flex justify-between items-center py-2.5">
+                <span class="text-slate-500 font-normal">รหัส</span>
+                <span id="res-code" class="text-slate-700 font-mono font-medium">—</span>
+              </div>
+              <div class="flex justify-between items-center py-2.5">
+                <span class="text-slate-500 font-normal">ชื่อ</span>
+                <span id="res-name" class="text-slate-700 font-medium truncate max-w-[200px]">—</span>
+              </div>
+              <div class="flex justify-between items-center py-2.5">
+                <span class="text-slate-500 font-normal">วันที่</span>
+                <span id="res-date" class="text-slate-700 font-medium">—</span>
+              </div>
+              <div class="flex justify-between items-center py-2.5">
+                <span class="text-slate-500 font-normal">รวมเวร</span>
+                <span id="res-total" class="text-teal-700 font-mono font-semibold">—</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Daily History Card -->
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-[0_2px_8px_rgba(0,0,0,0.02)] min-h-[175px] flex flex-col">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h2 class="text-sm font-bold text-slate-900 tracking-tight">ประวัติวันนี้</h2>
+              <span class="text-[11px] text-slate-400 font-normal">เฉพาะวันนี้</span>
+            </div>
+            <div id="today-logs" class="flex-1 flex flex-col justify-center space-y-3 pt-3"></div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- ==================== VIEW 2: จัดการลิงก์ส่วนตัว & QR Code ==================== -->
+    <div id="view-links" class="hidden">
+      <!-- Page Title Section -->
+      <section class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+        <div>
+          <h1 class="text-2xl font-bold text-slate-900 tracking-tight">จัดการลิงก์ส่วนตัว &amp; QR Code</h1>
+          <p class="text-sm text-slate-500 mt-1">
+            สร้างลิงก์หรือ QR Code ให้บุคลากร • เลือกได้ว่าจะให้สแกนแล้วเข้าเวรอัตโนมัติเลยหรือไม่
+          </p>
+        </div>
+        <div>
+          <button type="button" onclick="switchView('shift')" class="inline-flex items-center justify-center px-4 py-2 rounded-lg text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-sm transition-colors">
+            กลับหน้าบันทึกเวลาเวร
+          </button>
+        </div>
+      </section>
+
+      <!-- Create Staff Link Card -->
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6 mb-6">
+        <h2 class="text-base font-bold text-slate-900 mb-4">เพิ่มบุคลากร &amp; สร้างลิงก์ส่วนตัว</h2>
+        <form id="add-staff-form">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
+            <div class="lg:col-span-3">
+              <label class="block text-xs font-medium text-slate-700 mb-1.5" for="new-code">รหัสแพทย์</label>
+              <input id="new-code" type="text" required placeholder="เช่น MED-001" class="w-full rounded-lg border-slate-200 bg-slate-50/50 text-sm text-slate-900 placeholder-slate-400 focus:border-[#0f766e] focus:ring-[#0f766e] py-2.5 px-3 font-mono" />
+            </div>
+            <div class="lg:col-span-4">
+              <label class="block text-xs font-medium text-slate-700 mb-1.5" for="new-name">ชื่อ - นามสกุล</label>
+              <input id="new-name" type="text" required placeholder="ระบุชื่อบุคลากร" class="w-full rounded-lg border-slate-200 bg-slate-50/50 text-sm text-slate-900 placeholder-slate-400 focus:border-[#0f766e] focus:ring-[#0f766e] py-2.5 px-3" />
+            </div>
+            <div class="lg:col-span-3">
+              <label class="block text-xs font-medium text-slate-700 mb-1.5" for="new-rank">ยศ (ระดับตำแหน่ง)</label>
+              <select id="new-rank" class="w-full rounded-lg border-slate-200 bg-white text-sm text-slate-900 focus:border-[#0f766e] focus:ring-[#0f766e] py-2.5 px-3">
+                <option value="ผู้อำนวยการแพทย์">ผู้อำนวยการแพทย์</option>
+                <option value="รองผู้อำนวยการแพทย์">รองผู้อำนวยการแพทย์</option>
+                <option value="หัวหน้าแพทย์">หัวหน้าแพทย์</option>
+                <option value="แพทย์ชำนาญการ">แพทย์ชำนาญการ</option>
+                <option value="แพทย์" selected>แพทย์</option>
+                <option value="พยาบาล">พยาบาล</option>
+                <option value="นักเรียนแพทย์">นักเรียนแพทย์</option>
+              </select>
+            </div>
+            <div class="lg:col-span-2">
+              <button type="submit" class="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-lg text-sm font-semibold text-white bg-[#0f766e] hover:bg-[#0d655e] shadow-sm transition-colors">
+                <span>+ สร้างลิงก์</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="mt-4 flex items-center gap-2">
+            <input id="opt-auto-checkin" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-[#0f766e] focus:ring-[#0f766e]" />
+            <label class="text-xs text-slate-600 select-none cursor-pointer" for="opt-auto-checkin">
+              เปิดแล้ว <span class="font-semibold text-slate-900">เข้าเวรให้อัตโนมัติทันที</span> (แนบ &amp;auto=1 ในลิงก์และ QR Code)
+            </label>
+          </div>
+        </form>
+      </section>
+
+      <!-- Staff Link List Card -->
+      <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          <h2 class="text-base font-bold text-slate-900">รายชื่อบุคลากรและลิงก์ส่วนตัว (<span id="staff-count">0</span> คน)</h2>
+          <span class="text-xs text-slate-400">กด "เปิดลิงก์" เพื่อทดสอบเข้าเวรของคนนั้นทันที</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-100 text-xs font-medium text-slate-400">
+                <th class="pb-3 pr-4 font-medium">รหัส</th>
+                <th class="pb-3 px-4 font-medium">ชื่อ - นามสกุล</th>
+                <th class="pb-3 px-4 font-medium">ยศ</th>
+                <th class="pb-3 px-4 font-medium">TOKEN</th>
+                <th class="pb-3 pl-4 font-medium text-right">จัดการลิงก์</th>
+              </tr>
+            </thead>
+            <tbody id="links-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+  </main>
+  <!-- END: MainContent -->
+
+  <!-- QR Code Modal -->
+  <div id="qr-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-sm w-full overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 id="qr-title" class="text-sm font-bold text-slate-900">QR Code ส่วนตัว</h3>
+          <p id="qr-sub" class="text-[11px] text-slate-500">สแกนด้วยกล้องมือถือหรือ LINE</p>
+        </div>
+        <button type="button" onclick="closeQrModal()" class="text-slate-400 hover:text-slate-700 p-1">✕</button>
+      </div>
+      <div class="p-6 flex flex-col items-center gap-4">
+        <div class="p-3 bg-white rounded-xl border border-slate-200 shadow-xs">
+          <img id="qr-img" src="" alt="QR Code" class="w-48 h-48 object-contain" />
+        </div>
+        <input id="qr-url-input" type="text" readonly class="w-full text-[11px] font-mono bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-slate-600" />
+        <div class="flex w-full gap-2">
+          <button type="button" onclick="copyQrUrl()" class="flex-1 py-2 rounded-lg bg-[#0f766e] hover:bg-[#0d655e] text-white text-xs font-semibold">คัดลอกลิงก์</button>
+          <a id="qr-open-link" href="#" class="flex-1 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold text-center">เปิดลิงก์นี้</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BEGIN: MainFooter -->
+  <footer class="border-t border-slate-200 bg-white py-3.5 px-6 mt-12">
+    <div class="max-w-[1240px] mx-auto flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-2 font-normal">
+      <div>ShiftMaster Roster Management System © 2026. All Rights Reserved.</div>
+      <div class="flex items-center space-x-2">
+        <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span>
+        <span class="text-slate-500 font-medium text-[11px]">Clinical Telemetry Operational</span>
+      </div>
+    </div>
+  </footer>
+  <!-- END: MainFooter -->
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'shiftmaster_magiclink_v3';
+      const HEAD_RANKS = ['ผู้อำนวยการแพทย์', 'รองผู้อำนวยการแพทย์', 'หัวหน้าแพทย์'];
+
+      let db = loadDb();
+      let timerId = null;
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const currentToken = (urlParams.get('token') || '').trim();
+      const autoCheckIn = urlParams.get('auto') === '1';
+
+      function isSameDay(tsA, tsB) {
+        if (!tsA || !tsB) return false;
+        const a = new Date(tsA);
+        const b = new Date(tsB);
+        return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+      }
+
+      function loadDb() {
+        const now = Date.now();
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const shifts = parsed.shifts || {};
+            Object.keys(shifts).forEach(tid => {
+              shifts[tid].logs = (shifts[tid].logs || []).filter(l => isSameDay(l.endTs, now));
+              if (shifts[tid].lastResult && !isSameDay(shifts[tid].lastResult.ts, now)) {
+                shifts[tid].lastResult = null;
+              }
+            });
+            return { staff: parsed.staff || [], shifts };
+          }
+        } catch (e) {}
+        return { staff: [], shifts: {} };
+      }
+
+      function saveDb() {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      }
+
+      function randomToken(code) {
+        const clean = code.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() || 'MED';
+        const rand = Math.random().toString(36).substring(2, 8);
+        return `${clean}_${rand}`;
+      }
+
+      function buildPersonalUrl(token, withAuto) {
+        const baseUrl = window.location.href.split('?')[0];
+        return `${baseUrl}?token=${encodeURIComponent(token)}${withAuto ? '&auto=1' : ''}`;
+      }
+
+      function pad(n) { return n < 10 ? '0' + n : '' + n; }
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function formatHMS(sec) {
+        return `${pad(Math.floor(sec / 3600))}:${pad(Math.floor((sec % 3600) / 60))}:${pad(sec % 60)}`;
+      }
+
+      function formatTotalCompact(sec) {
+        return `${Math.floor(sec / 3600)}:${pad(Math.floor((sec % 3600) / 60))}:${pad(sec % 60)}`;
+      }
+
+      function formatClockHMS(ts) {
+        const d = new Date(ts);
+        return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      }
+
+      function formatTimeShort(ts) {
+        const d = new Date(ts);
+        return `${pad(d.getHours())}:${pad(d.getMinutes())} น.`;
+      }
+
+      function formatDMY(ts) {
+        const d = new Date(ts);
+        return `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+      }
+
+      function getInitials(name) {
+        const clean = (name || '').replace(/^(นพ\.|พญ\.|พว\.|ทพ\.|นาย|นาง|นางสาว)\s*/i, '').trim();
+        return clean ? clean.slice(0, 2).toUpperCase() : 'MD';
+      }
+
+      document.getElementById('today-date-badge').textContent = new Date().toLocaleDateString('th-TH', {
+        day: 'numeric', month: 'long', year: 'numeric'
+      });
+
+      function getActivePerson() {
+        if (!currentToken) return null;
+        return db.staff.find(s => s.token === currentToken) || null;
+      }
+
+      function getPersonShiftState(token) {
+        if (!db.shifts[token]) {
+          db.shifts[token] = { activeShiftStart: null, lastResult: null, logs: [] };
+        }
+        return db.shifts[token];
+      }
+
+      function showMsg(text, ok = true) {
+        const el = document.getElementById('action-msg');
+        el.textContent = text;
+        el.className = ok
+          ? 'text-xs font-medium text-center py-2 px-3 rounded-lg bg-emerald-50 text-emerald-700'
+          : 'text-xs font-medium text-center py-2 px-3 rounded-lg bg-rose-50 text-rose-700';
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.add('hidden'), 4000);
+      }
+
+      function performClockIn(person, isAuto = false) {
+        const sState = getPersonShiftState(person.token);
+        if (sState.activeShiftStart) return;
+        const now = Date.now();
+        sState.activeShiftStart = now;
+        sState.lastResult = {
+          ts: now,
+          time: formatClockHMS(now),
+          status: 'เข้าเวรแล้ว',
+          code: person.code,
+          name: person.name,
+          date: formatDMY(now),
+          total: '—'
+        };
+        saveDb();
+        renderShiftView();
+        showMsg(
+          isAuto
+            ? `สแกนสำเร็จ! เข้าเวรให้อัตโนมัติแล้ว (${sState.lastResult.time}) ตอนออกเวรกดปุ่ม “ออกเวร” ได้เลย`
+            : `เข้าเวรสำเร็จ เวลา ${sState.lastResult.time}`,
+          true
+        );
+      }
+
+      window.runQuickTestScan = function () {
+        let testPerson = db.staff.find(s => s.code === 'TEST-01');
+        if (!testPerson) {
+          testPerson = {
+            code: 'TEST-01',
+            name: 'ผู้ทดสอบระบบ (โหมดเทส)',
+            rank: 'หัวหน้าแพทย์',
+            token: 'TEST01_demo'
+          };
+          db.staff.unshift(testPerson);
+          saveDb();
+        }
+        window.location.href = buildPersonalUrl(testPerson.token, true);
+      };
+
+      window.switchView = function (view) {
+        const shiftEl = document.getElementById('view-shift');
+        const linksEl = document.getElementById('view-links');
+        const navShift = document.getElementById('nav-shift');
+        const navLinks = document.getElementById('nav-links');
+
+        if (view === 'links') {
+          shiftEl.classList.add('hidden');
+          linksEl.classList.remove('hidden');
+          navShift.className = 'px-3.5 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-medium text-slate-600 bg-white border border-slate-200 hover:bg-slate-50 transition-colors';
+          navLinks.className = 'px-3.5 sm:px-5 py-1.5 rounded-full text-xs sm:text-sm font-semibold text-slate-900 bg-white border-2 border-slate-800 shadow-sm transition-colors';
+          renderLinksTable();
+        } else {
+          linksEl.classList.add('hidden');
+          shiftEl.classList.remove('hidden');
+          navShift.className = 'px-3.5 sm:px-5 py-1.5 rounded-full bg-[#e3f5f2] text-[#0d7568] font-medium text-xs sm:text-sm transition-all hover:bg-teal-100';
+          navLinks.className = 'px-3.5 sm:px-5 py-1.5 rounded-full border border-slate-300 text-slate-600 font-medium text-xs sm:text-sm hover:bg-slate-50 transition-colors';
+          renderShiftView();
+        }
+      };
+
+      window.exitTokenLink = function () {
+        window.location.href = window.location.href.split('?')[0];
+      };
+
+      function updateChronometer(activeStart) {
+        const clockEl = document.getElementById('live-chronometer');
+        if (!activeStart) {
+          clockEl.textContent = '00:00:00';
+          clockEl.className = 'digital-clock text-5xl sm:text-6xl md:text-7xl font-bold text-[#627d98] tracking-wider my-2 select-none transition-colors';
+          return;
+        }
+        const elapsed = Math.max(0, Math.floor((Date.now() - activeStart) / 1000));
+        clockEl.textContent = formatHMS(elapsed);
+        clockEl.className = 'digital-clock text-5xl sm:text-6xl md:text-7xl font-bold text-slate-900 tracking-wider my-2 select-none transition-colors';
+      }
+
+      function renderShiftView() {
+        const person = getActivePerson();
+        const noTokenBox = document.getElementById('no-token-box');
+        const lockedBox = document.getElementById('token-locked-box');
+        const btnIn = document.getElementById('btn-clock-in');
+        const btnOut = document.getElementById('btn-clock-out');
+        const navLinks = document.getElementById('nav-links');
+        const btnExit = document.getElementById('btn-exit-token');
+
+        if (!person) {
+          noTokenBox.classList.remove('hidden');
+          lockedBox.classList.add('hidden');
+          lockedBox.classList.remove('flex');
+          navLinks.classList.remove('hidden');
+          btnExit.classList.add('hidden');
+          btnIn.disabled = true;
+          btnOut.disabled = true;
+
+          document.getElementById('no-token-title').textContent = currentToken
+            ? 'ลิงก์ส่วนตัวไม่ถูกต้อง หรือถูกรีเซ็ตแล้ว'
+            : 'ยังไม่ได้เปิดผ่านลิงก์ส่วนตัว / QR Code';
+
+          document.getElementById('header-user-name').textContent = 'โหมดผู้ดูแลระบบ';
+          document.getElementById('header-user-sub').textContent = 'ยังไม่ได้เปิดลิงก์ส่วนตัว';
+
+          clearInterval(timerId);
+          updateChronometer(null);
+          renderLatestAndLogs(null);
+          return;
+        }
+
+        const isHead = HEAD_RANKS.includes(person.rank);
+        navLinks.classList.toggle('hidden', !isHead);
+        btnExit.classList.toggle('hidden', !isHead);
+
+        noTokenBox.classList.add('hidden');
+        lockedBox.classList.remove('hidden');
+        lockedBox.classList.add('flex');
+
+        document.getElementById('token-name').textContent = person.name;
+        document.getElementById('token-rank-pill').textContent = person.rank;
+        document.getElementById('token-code').textContent = person.code;
+        document.getElementById('token-avatar').textContent = getInitials(person.name);
+
+        document.getElementById('header-user-name').textContent = person.name;
+        document.getElementById('header-user-sub').textContent = `${person.code} • ${person.rank}`;
+
+        const sState = getPersonShiftState(person.token);
+        const isOnShift = !!sState.activeShiftStart;
+
+        btnIn.disabled = isOnShift;
+        btnOut.disabled = !isOnShift;
+
+        const timerCard = document.getElementById('timer-card');
+        const pill = document.getElementById('timer-status-pill');
+        const dot = document.getElementById('timer-status-dot');
+        const label = document.getElementById('timer-status-text');
+
+        if (isOnShift) {
+          timerCard.className = 'bg-white rounded-2xl border border-[#0e746a] ring-4 ring-[#0e746a]/10 p-8 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col items-center justify-center min-h-[260px] transition-all';
+          pill.className = 'inline-flex items-center space-x-1.5 bg-emerald-50 text-emerald-700 text-xs px-3.5 py-1 rounded-full mb-5 font-medium';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse';
+          label.textContent = 'กำลังเข้าเวร';
+          clearInterval(timerId);
+          timerId = setInterval(() => updateChronometer(sState.activeShiftStart), 1000);
+        } else {
+          clearInterval(timerId);
+          timerId = null;
+          timerCard.className = 'bg-white rounded-2xl border border-slate-200/80 p-8 shadow-[0_2px_8px_rgba(0,0,0,0.02)] flex flex-col items-center justify-center min-h-[260px] transition-all';
+          pill.className = 'inline-flex items-center space-x-1.5 bg-slate-100/90 text-slate-500 text-xs px-3.5 py-1 rounded-full mb-5 font-normal';
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-400';
+          label.textContent = 'พร้อมเข้าเวร';
+        }
+
+        updateChronometer(sState.activeShiftStart);
+        renderLatestAndLogs(person);
+      }
+
+      function renderLatestAndLogs(person) {
+        const sState = person ? getPersonShiftState(person.token) : null;
+        const r = sState ? sState.lastResult : null;
+
+        document.getElementById('res-big').textContent = r ? r.time : '—';
+        document.getElementById('res-status').textContent = r ? r.status : '—';
+        document.getElementById('res-code').textContent = r ? r.code : '—';
+        document.getElementById('res-name').textContent = r ? r.name : '—';
+        document.getElementById('res-date').textContent = r ? r.date : '—';
+        document.getElementById('res-total').textContent = r ? r.total : '—';
+
+        const logsEl = document.getElementById('today-logs');
+        if (!person || (!sState.activeShiftStart && sState.logs.length === 0)) {
+          logsEl.className = 'flex-1 flex items-center justify-center py-8';
+          logsEl.innerHTML = `<span class="text-xs text-slate-400 font-normal tracking-wide">ยังไม่มีรายการวันนี้</span>`;
+          return;
+        }
+
+        logsEl.className = 'flex-1 flex flex-col space-y-3 pt-3';
+        let html = '';
+        if (sState.activeShiftStart) {
+          html += `
+            <div class="flex items-center justify-between text-xs pb-2 border-b border-slate-100">
+              <div class="flex flex-col">
+                <span class="font-medium text-slate-800">${escapeHtml(person.name)}</span>
+                <span class="text-[11px] text-slate-400 mt-0.5">เริ่มเข้าเวร ${formatTimeShort(sState.activeShiftStart)}</span>
+              </div>
+              <span class="font-medium text-emerald-600 text-xs">กำลังเข้าเวร</span>
+            </div>
+          `;
+        }
+        html += sState.logs.map(l => `
+          <div class="flex items-center justify-between text-xs">
+            <div class="flex flex-col">
+              <span class="font-medium text-slate-700">${escapeHtml(l.name)}</span>
+              <span class="text-[11px] text-slate-400 mt-0.5">${formatTimeShort(l.startTs)} - ${formatTimeShort(l.endTs)}</span>
+            </div>
+            <div class="font-mono font-bold text-teal-700 text-xs">${formatTotalCompact(l.durationSec)}</div>
+          </div>
+        `).join('');
+        logsEl.innerHTML = html;
+      }
+
+      document.getElementById('btn-clock-in').addEventListener('click', function () {
+        const person = getActivePerson();
+        if (person) performClockIn(person, false);
+      });
+
+      document.getElementById('btn-clock-out').addEventListener('click', function () {
+        const person = getActivePerson();
+        if (!person) return;
+        const sState = getPersonShiftState(person.token);
+        if (!sState.activeShiftStart) return;
+
+        const now = Date.now();
+        const durationSec = Math.max(1, Math.floor((now - sState.activeShiftStart) / 1000));
+        const totalStr = formatTotalCompact(durationSec);
+
+        sState.logs.unshift({
+          id: now,
+          name: person.name,
+          startTs: sState.activeShiftStart,
+          endTs: now,
+          durationSec
+        });
+        sState.lastResult = {
+          ts: now,
+          time: formatClockHMS(now),
+          status: 'ออกเวรแล้ว',
+          code: person.code,
+          name: person.name,
+          date: formatDMY(now),
+          total: totalStr
+        };
+        sState.activeShiftStart = null;
+        saveDb();
+        renderShiftView();
+        showMsg(`ออกเวรสำเร็จ รวมเวลา ${totalStr}`, true);
+      });
+
+      function renderLinksTable() {
+        document.getElementById('staff-count').textContent = db.staff.length;
+        const tbody = document.getElementById('links-tbody');
+        const useAuto = document.getElementById('opt-auto-checkin').checked;
+
+        if (db.staff.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-10 text-center text-slate-400 text-xs">ยังไม่มีรายชื่อบุคลากร กรอกข้อมูลด้านบนเพื่อสร้างลิงก์ส่วนตัว</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = db.staff.map(s => {
+          const personalUrl = buildPersonalUrl(s.token, useAuto);
+          const isHead = HEAD_RANKS.includes(s.rank);
+          const badgeCls = isHead
+            ? 'bg-amber-50 text-amber-700 border-amber-200'
+            : 'bg-slate-100 text-slate-700 border-slate-200';
+          return `
+            <tr class="hover:bg-slate-50/60 transition-colors">
+              <td class="py-4 pr-4 font-semibold text-[#0f766e] whitespace-nowrap font-mono">${escapeHtml(s.code)}</td>
+              <td class="py-4 px-4 font-medium text-slate-900 whitespace-nowrap">${escapeHtml(s.name)}</td>
+              <td class="py-4 px-4 whitespace-nowrap">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${badgeCls}">${escapeHtml(s.rank)}</span>
+              </td>
+              <td class="py-4 px-4 text-slate-500 font-mono text-xs whitespace-nowrap">${escapeHtml(s.token)}</td>
+              <td class="py-4 pl-4 whitespace-nowrap">
+                <div class="flex items-center justify-end gap-1.5">
+                  <button type="button" onclick="copyLink('${escapeHtml(s.token)}')" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-teal-50 text-[#0f766e] hover:bg-teal-100 transition-colors">คัดลอกลิงก์</button>
+                  <button type="button" onclick="openQrModal('${escapeHtml(s.token)}')" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors">QR Code</button>
+                  <a href="${escapeHtml(personalUrl)}" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-[#0f766e] text-white hover:bg-[#0d655e] transition-colors">เปิดลิงก์</a>
+                  <button type="button" onclick="regenToken('${escapeHtml(s.token)}')" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors">รีเซ็ต</button>
+                  <button type="button" onclick="removeStaff('${escapeHtml(s.token)}')" class="px-2.5 py-1.5 rounded-md text-xs font-medium bg-rose-50 text-rose-600 hover:bg-rose-100 transition-colors">ลบ</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      document.getElementById('opt-auto-checkin').addEventListener('change', renderLinksTable);
+
+      document.getElementById('add-staff-form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        const code = document.getElementById('new-code').value.trim().toUpperCase();
+        const name = document.getElementById('new-name').value.trim();
+        const rank = document.getElementById('new-rank').value;
+        if (!code || !name) return;
+
+        db.staff.push({ code, name, rank, token: randomToken(code) });
+        saveDb();
+        document.getElementById('new-code').value = '';
+        document.getElementById('new-name').value = '';
+        renderLinksTable();
+      });
+
+      window.copyLink = async function (token) {
+        const url = buildPersonalUrl(token, document.getElementById('opt-auto-checkin').checked);
+        try {
+          await navigator.clipboard.writeText(url);
+          alert('คัดลอกลิงก์ส่วนตัวแล้ว:\n' + url);
+        } catch (e) {
+          prompt('คัดลอกลิงก์ส่วนตัวนี้:', url);
+        }
+      };
+
+      window.regenToken = function (oldToken) {
+        const s = db.staff.find(x => x.token === oldToken);
+        if (!s || !confirm(`ต้องการสร้างลิงก์ใหม่ให้ ${s.name} ใช่หรือไม่?`)) return;
+        const newTok = randomToken(s.code);
+        if (db.shifts[oldToken]) {
+          db.shifts[newTok] = db.shifts[oldToken];
+          delete db.shifts[oldToken];
+        }
+        s.token = newTok;
+        saveDb();
+        renderLinksTable();
+      };
+
+      window.removeStaff = function (token) {
+        const s = db.staff.find(x => x.token === token);
+        if (!s || !confirm(`ต้องการลบ ${s.name} ใช่หรือไม่?`)) return;
+        db.staff = db.staff.filter(x => x.token !== token);
+        delete db.shifts[token];
+        saveDb();
+        renderLinksTable();
+      };
+
+      window.openQrModal = function (token) {
+        const s = db.staff.find(x => x.token === token);
+        if (!s) return;
+        const url = buildPersonalUrl(token, document.getElementById('opt-auto-checkin').checked);
+        document.getElementById('qr-title').textContent = `${s.name} (${s.code})`;
+        document.getElementById('qr-sub').textContent = `${s.rank} • สแกนด้วยกล้องมือถือหรือ LINE`;
+        document.getElementById('qr-img').src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(url)}`;
+        document.getElementById('qr-url-input').value = url;
+        document.getElementById('qr-open-link').href = url;
+        const m = document.getElementById('qr-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      };
+
+      window.closeQrModal = function () {
+        const m = document.getElementById('qr-modal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      };
+
+      window.copyQrUrl = async function () {
+        const url = document.getElementById('qr-url-input').value;
+        try {
+          await navigator.clipboard.writeText(url);
+          alert('คัดลอกลิงก์เรียบร้อยแล้ว');
+        } catch (e) {
+          document.getElementById('qr-url-input').select();
+          document.execCommand('copy');
+        }
+      };
+
+      // Init
+      const activePerson = getActivePerson();
+      if (activePerson && autoCheckIn) {
+        const sState = getPersonShiftState(activePerson.token);
+        if (!sState.activeShiftStart) {
+          performClockIn(activePerson, true);
+        } else {
+          renderShiftView();
+          showMsg('คุณกำลังเข้าเวรอยู่แล้ว (กด “ออกเวร” เมื่อเลิกงาน)', true);
+        }
+        try {
+          window.history.replaceState({}, document.title, buildPersonalUrl(activePerson.token, false));
+        } catch (e) {}
+      } else {
+        renderShiftView();
+      }
+    })();
+  </script>
+</body>
+</html>
